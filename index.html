@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portafolio 3D | Jonathan Blanco</title>
+    <style>
+        /* Solo importamos Roboto ahora */
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Roboto', sans-serif; /* Tipografía Global */
+            background-color: #000;
+        }
+
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* UI Layer */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #hud-top-right {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: right;
+        }
+
+        #zone-name {
+            font-family: 'Roboto', sans-serif;
+            font-weight: 900; /* Negrita fuerte */
+            font-size: 2.5rem;
+            color: #ffffff;
+            text-shadow: 2px 2px 0 #000;
+            transition: color 0.5s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #money {
+            font-family: 'Roboto', sans-serif;
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: #27ae60;
+            text-shadow: 1px 1px 0 #000;
+            margin-bottom: 5px;
+        }
+
+        #header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: auto;
+        }
+
+        h1 {
+            font-family: 'Roboto', sans-serif; 
+            font-size: 2rem; 
+            color: #ffffff;
+            font-weight: 900; 
+            text-shadow: 2px 2px 0px #000000;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            line-height: 1;
+            text-transform: uppercase;
+        }
+
+        .badge {
+            background: #000;
+            color: #fff;
+            padding: 2px 8px;
+            border: 2px solid #fff;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: inline-block;
+            text-transform: uppercase;
+        }
+
+        /* Interaction Popup */
+        #interaction-prompt {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 40px;
+            border-bottom: 5px solid #f1c40f;
+            text-align: center;
+            display: none;
+            pointer-events: auto;
+            min-width: 300px;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        #interaction-prompt.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        #project-title {
+            font-family: 'Roboto', sans-serif;
+            font-weight: 900;
+            font-size: 1.8rem;
+            color: #f1c40f; 
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .btn-action {
+            background: #f1c40f;
+            color: #000000;
+            border: 2px solid #000;
+            padding: 8px 20px;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+
+        .btn-action:hover {
+            background: #fff;
+        }
+
+        /* Controls Hint */
+        #controls-hint {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-shadow: 1px 1px 0 #000;
+            text-transform: uppercase;
+        }
+
+        /* Loading */
+        #loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 99;
+            transition: opacity 0.5s;
+        }
+
+        .loader-text {
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            margin-top: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .rockstar-lines {
+            width: 200px;
+            height: 5px;
+            background: linear-gradient(90deg, #f1c40f 0%, #e74c3c 100%);
+            margin-top: 10px;
+        }
+
+        #error-message {
+            color: red;
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+            font-family: 'Roboto', sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="loading">
+        <div style="font-family:'Roboto', sans-serif; font-weight:900; font-size: 4rem; color:white; text-transform: uppercase;">San Andreas</div>
+        <div class="loader-text">Loading State...</div>
+        <div class="rockstar-lines"></div>
+        <div id="error-message">Error cargando recursos 3D. Recargando...</div>
+    </div>
+
+    <div id="ui-layer">
+        <div id="header">
+            <h1>JONATHAN BLANCO DG</h1>
+            <div class="badge">DEFINITIVE EDITION</div>
+        </div>
+
+        <div id="hud-top-right">
+            <div id="money">$350,000</div>
+            <div id="zone-name">LOS SANTOS</div>
+        </div>
+
+        <div id="interaction-prompt">
+            <div id="project-title">Misión Disponible</div>
+            <button class="btn-action" onclick="openCurrentLink()">
+                Aceptar Misión
+            </button>
+        </div>
+
+        <div id="controls-hint">
+            WASD / FLECHAS para conducir
+        </div>
+    </div>
+
+    <div id="game-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+
+    <script>
+        // --- DATA ---
+        const projects = [
+            // Los Santos
+            { title: "Misión: JAXEL (LS)", city: "LS", color: 0x27ae60, url: "https://www.behance.net/gallery/235760945/Mascota-Corporativa-JAXEL", x: -20, z: -20 },
+            { title: "Misión: WILDER (LS)", city: "LS", color: 0x27ae60, url: "https://www.behance.net/gallery/235890121/Mascota-Corporativa-WILDER", x: 20, z: 20 },
+            // San Fierro
+            { title: "Misión: KREATOS (SF)", city: "SF", color: 0x3498db, url: "https://www.behance.net/gallery/236211895/Mascota-Corporativa-KREATOS", x: -180, z: 0 },
+            { title: "Misión: AUREA (SF)", city: "SF", color: 0x3498db, url: "https://www.behance.net/gallery/236334673/Mascota-Corporativa-AUREA", x: -220, z: 30 },
+            // Las Venturas
+            { title: "Misión: EIKON (LV)", city: "LV", color: 0xf1c40f, url: "https://www.behance.net/gallery/236393945/Mascota-Corporativa-EIKON", x: 180, z: 0 },
+            { title: "Misión: GRAFI (LV)", city: "LV", color: 0xf1c40f, url: "https://www.behance.net/gallery/236686601/Mascota-Corporativa-GRAFI", x: 220, z: -30 },
+            // Boss
+            { title: "PORTAFOLIO BOSS", city: "LS", color: 0xffffff, scale: 1.5, url: "https://www.behance.net/gallery/236947981/Portafolio-Jonathan-Blanco-Diseno-Grafico", x: 0, z: 0 }
+        ];
+
+        // --- GLOBALS ---
+        let scene, camera, renderer;
+        let player, bikeGroup, wheels = []; 
+        let interactables = [];
+        let activeProject = null;
+        let keys = { w: false, a: false, s: false, d: false };
+        let clock; 
+        
+        // Colores de Ambiente
+        const colors = {
+            ls: { sky: 0xFFB347, fog: 0xFFB347 }, // Naranja Atardecer
+            sf: { sky: 0xaec6cf, fog: 0xaec6cf }, // Azul Neblina
+            lv: { sky: 0x2c3e50, fog: 0x2c3e50 }  // Noche/Desierto Oscuro
+        };
+
+        // --- INIT ---
+        function init() {
+            if (typeof THREE === 'undefined') {
+                console.error("Three.js no está cargado.");
+                return;
+            }
+
+            clock = new THREE.Clock();
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(colors.ls.sky); 
+            // Niebla ajustada para perspectiva 3D
+            scene.fog = new THREE.Fog(colors.ls.fog, 60, 200); 
+
+            // CÁMARA EN PERSPECTIVA (3D REAL)
+            const aspect = window.innerWidth / window.innerHeight;
+            // FOV de 60 grados para vista natural
+            camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+            camera.position.set(0, 10, 20); // Posición inicial temporal
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
+            
+            const container = document.getElementById('game-container');
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            // Iluminación
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+            dirLight.position.set(-50, 100, -50);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 4096;
+            dirLight.shadow.mapSize.height = 4096;
+            dirLight.shadow.camera.left = -300;
+            dirLight.shadow.camera.right = 300;
+            dirLight.shadow.camera.top = 300;
+            dirLight.shadow.camera.bottom = -300;
+            scene.add(dirLight);
+
+            // Crear Estado de San Andreas
+            createSanAndreasState();
+            createProjects();
+            createCJOnBike();
+
+            // Eventos
+            window.addEventListener('resize', onWindowResize);
+            document.addEventListener('keydown', e => handleKey(e, true));
+            document.addEventListener('keyup', e => handleKey(e, false));
+
+            setTimeout(() => {
+                const loadScreen = document.getElementById('loading');
+                loadScreen.style.opacity = 0;
+                setTimeout(() => loadScreen.style.display = 'none', 500);
+            }, 1500);
+
+            animate();
+        }
+
+        // --- GENERACIÓN DEL MUNDO (ESTADO COMPLETO) ---
+
+        function createSanAndreasState() {
+            // --- ZONA 1: LOS SANTOS (Centro) ---
+            createZoneGround(0, 0, 120, 120, 0x333333); // Asfalto oscuro
+            createLosSantos(-60, 60, -60, 60);
+
+            // --- ZONA 2: SAN FIERRO (Oeste/Izquierda) ---
+            createZoneGround(-200, 0, 100, 100, 0x555555); // Concreto gris
+            createSanFierro(-250, -150, -50, 50);
+
+            // --- ZONA 3: LAS VENTURAS (Este/Derecha) ---
+            createZoneGround(200, 0, 100, 100, 0xd3b88c); // Arena desierto
+            createLasVenturas(150, 250, -50, 50);
+
+            // --- CARRETERAS (Conexiones Rurales) ---
+            createRoad(-60, 0, -150, 0); // LS a SF
+            createRoad(60, 0, 150, 0);   // LS a LV
+        }
+
+        function createZoneGround(x, z, w, h, color) {
+            const geo = new THREE.BoxGeometry(w, 1, h);
+            const mat = new THREE.MeshToonMaterial({ color: color });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, -0.5, z);
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+        }
+
+        function createRoad(x1, z1, x2, z2) {
+            const dx = x2 - x1;
+            const dz = z2 - z1;
+            const len = Math.sqrt(dx*dx + dz*dz);
+            const angle = Math.atan2(dz, dx);
+            
+            const road = new THREE.Mesh(
+                new THREE.BoxGeometry(len, 0.8, 8),
+                new THREE.MeshToonMaterial({ color: 0x222222 })
+            );
+            road.position.set((x1+x2)/2, -0.4, (z1+z2)/2);
+            road.rotation.y = -angle;
+            road.receiveShadow = true;
+            scene.add(road);
+
+            // Líneas amarillas
+            const lines = new THREE.Mesh(
+                new THREE.BoxGeometry(len, 0.1, 0.5),
+                new THREE.MeshBasicMaterial({ color: 0xffcc00 })
+            );
+            lines.position.y = 0.5;
+            road.add(lines);
+        }
+
+        // --- DETALLES DE CIUDADES ---
+
+        function createLosSantos(minX, maxX, minZ, maxZ) {
+            // Grove Street Houses
+            createHouse(-20, -40, 0xecf0f1);
+            createHouse(-40, -40, 0xbdc3c7);
+            createHouse(-20, -20, 0x95a5a6);
+
+            // Rascacielos Downtown
+            createSkyscraper(30, 30, 25, 0x2c3e50);
+            createSkyscraper(45, 20, 35, 0x34495e);
+
+            // Lowriders
+            createCar(10, -30, 0x8e44ad); // Ballas car?
+            createCar(-10, 30, 0x27ae60); // Grove car
+
+            // Palmeras
+            for(let i=0; i<15; i++) {
+                const x = minX + Math.random()*(maxX-minX);
+                const z = minZ + Math.random()*(maxZ-minZ);
+                if(Math.abs(x)>10 || Math.abs(z)>10) createPalmTree(x, z);
+            }
+        }
+
+        function createSanFierro(minX, maxX, minZ, maxZ) {
+            // Puente Rojo (Golden Gate proxy)
+            const bridge = new THREE.Group();
+            const pillar1 = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 2), new THREE.MeshToonMaterial({color: 0xc0392b}));
+            pillar1.position.set(-20, 10, 0);
+            const pillar2 = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 2), new THREE.MeshToonMaterial({color: 0xc0392b}));
+            pillar2.position.set(20, 10, 0);
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(50, 1, 6), new THREE.MeshToonMaterial({color: 0x333}));
+            deck.position.y = 8;
+            bridge.add(pillar1); bridge.add(pillar2); bridge.add(deck);
+            bridge.position.set(-200, 0, -30);
+            scene.add(bridge);
+
+            // Edificios en colina
+            createBuilding(-220, 20, 15, 0x7f8c8d); // Transamerica proxy?
+            createHouse(-180, 20, 0xffcccc); // Painted ladies
+            createHouse(-190, 20, 0xccffcc);
+
+            // Tranvía
+            const tram = new THREE.Mesh(new THREE.BoxGeometry(6, 2.5, 2.5), new THREE.MeshToonMaterial({color: 0xe74c3c}));
+            tram.position.set(-200, 1.5, 10);
+            scene.add(tram);
+        }
+
+        function createLasVenturas(minX, maxX, minZ, maxZ) {
+            // Pirámide (Luxor)
+            const pyramid = new THREE.Mesh(
+                new THREE.ConeGeometry(15, 20, 4),
+                new THREE.MeshToonMaterial({color: 0x111, emissive: 0x000000}) // Negro brillante
+            );
+            pyramid.position.set(200, 10, -20);
+            pyramid.rotation.y = Math.PI/4;
+            // Haz de luz
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.5, 100, 8), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.3}));
+            beam.position.y = 50;
+            pyramid.add(beam);
+            scene.add(pyramid);
+
+            // Esfinge simple
+            const sphinx = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 4), new THREE.MeshToonMaterial({color: 0xf1c40f}));
+            sphinx.position.set(200, 3, -5);
+            scene.add(sphinx);
+
+            // Casinos / Neones
+            createNeonBuilding(180, 20, 0xff00ff);
+            createNeonBuilding(220, 20, 0x00ffff);
+            
+            // Cactus
+            for(let i=0; i<10; i++) {
+                const x = minX + Math.random()*(maxX-minX);
+                const z = minZ + Math.random()*(maxZ-minZ);
+                createCactus(x, z);
+            }
+        }
+
+        // --- OBJETOS COMUNES ---
+
+        function createHouse(x, z, color) {
+            const g = new THREE.Group();
+            const house = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 12), new THREE.MeshToonMaterial({color: color}));
+            house.position.y = 3; g.add(house);
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(9, 4, 4), new THREE.MeshToonMaterial({color: 0x5d4037}));
+            roof.position.y = 7.5; roof.rotation.y=Math.PI/4; g.add(roof);
+            g.position.set(x, 0, z); g.castShadow=true; g.receiveShadow=true; scene.add(g);
+        }
+
+        function createSkyscraper(x, z, h, color) {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(10, h, 10), new THREE.MeshToonMaterial({color: color}));
+            b.position.set(x, h/2, z); b.castShadow=true; b.receiveShadow=true; scene.add(b);
+        }
+
+        function createBuilding(x, z, h, color) {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(12, h, 12), new THREE.MeshToonMaterial({color: color}));
+            b.position.set(x, h/2, z); b.castShadow=true; b.receiveShadow=true; scene.add(b);
+        }
+
+        function createNeonBuilding(x, z, color) {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(10, 15, 10), new THREE.MeshToonMaterial({color: 0x222}));
+            b.position.set(x, 7.5, z);
+            // Neon strips
+            const neon = new THREE.Mesh(new THREE.BoxGeometry(10.2, 1, 10.2), new THREE.MeshBasicMaterial({color: color}));
+            neon.position.y = 5; b.add(neon);
+            const neon2 = neon.clone(); neon2.position.y = -5; b.add(neon2);
+            scene.add(b);
+        }
+
+        function createCar(x, z, color) {
+            const g = new THREE.Group();
+            const c = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 2), new THREE.MeshToonMaterial({color: color})); c.position.y=0.8; g.add(c);
+            const t = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 1.8), new THREE.MeshToonMaterial({color: color})); t.position.y=1.7; g.add(t);
+            const wG = new THREE.CylinderGeometry(0.4, 0.4, 0.2, 8); const wM = new THREE.MeshStandardMaterial({color:0x111});
+            const w1=new THREE.Mesh(wG,wM); w1.rotation.z=Math.PI/2; w1.position.set(-1.2,0.4,1); g.add(w1);
+            const w2=new THREE.Mesh(wG,wM); w2.rotation.z=Math.PI/2; w2.position.set(1.2,0.4,1); g.add(w2);
+            g.position.set(x,0,z); g.castShadow=true; scene.add(g);
+        }
+
+        function createPalmTree(x, z) {
+            const g = new THREE.Group();
+            const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 8, 6), new THREE.MeshToonMaterial({color:0x5d4037})); t.position.y=4; g.add(t);
+            const lG = new THREE.Group(); lG.position.y=8;
+            for(let i=0;i<6;i++){
+                const l=new THREE.Mesh(new THREE.BoxGeometry(3,0.1,0.5), new THREE.MeshToonMaterial({color:0x27ae60}));
+                l.position.x=1.5; l.rotation.y=(i/6)*Math.PI*2; l.rotation.z=-0.3; lG.add(l);
+            }
+            g.add(lG); g.position.set(x,0,z); scene.add(g);
+        }
+
+        function createCactus(x, z) {
+            const g = new THREE.Group();
+            // Uso de CapsuleGeometry con fallback por si acaso
+            let mainGeo, armGeo;
+            if (typeof THREE.CapsuleGeometry !== 'undefined') {
+                mainGeo = new THREE.CapsuleGeometry(0.5, 3, 4, 8);
+                armGeo = new THREE.CapsuleGeometry(0.3, 1, 4, 8);
+            } else {
+                mainGeo = new THREE.CylinderGeometry(0.5, 0.5, 3, 8);
+                armGeo = new THREE.CylinderGeometry(0.3, 0.3, 1, 8);
+            }
+            
+            const main = new THREE.Mesh(mainGeo, new THREE.MeshToonMaterial({color: 0x27ae60}));
+            main.position.y = 1.5; g.add(main);
+            const arm = new THREE.Mesh(armGeo, new THREE.MeshToonMaterial({color: 0x27ae60}));
+            arm.position.set(0.6, 2, 0); arm.rotation.z = Math.PI/4; g.add(arm);
+            g.position.set(x, 0, z); scene.add(g);
+        }
+
+        function createProjects() {
+            projects.forEach((data, i) => {
+                const geo = new THREE.ConeGeometry(1.5, 3, 16, 1, true);
+                const mat = new THREE.MeshBasicMaterial({color: data.color, transparent: true, opacity: 0.8, side: THREE.DoubleSide});
+                const marker = new THREE.Mesh(geo, mat);
+                marker.position.set(data.x, 2.5, data.z); 
+                marker.rotation.z = Math.PI;
+                marker.userData = { originY: 2.5, info: data };
+                
+                const ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 32), new THREE.MeshBasicMaterial({color: data.color, side: THREE.DoubleSide}));
+                ring.rotation.x = Math.PI/2; ring.position.set(data.x, 0.1, data.z); scene.add(ring);
+                
+                scene.add(marker);
+                interactables.push(marker);
+            });
+        }
+
+        function createCJOnBike() {
+            player = new THREE.Group();
+            bikeGroup = new THREE.Group();
+
+            // Moto deportiva (NRG-500 style)
+            const bikeColor = 0xe74c3c;
+            const wheelGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.4, 16);
+            const wheelMat = new THREE.MeshToonMaterial({color: 0x111});
+            
+            const wF = new THREE.Mesh(wheelGeo, wheelMat); wF.rotation.z = Math.PI/2; wF.position.set(0, 0.8, 1.8); bikeGroup.add(wF); wheels.push(wF);
+            const wB = new THREE.Mesh(wheelGeo, wheelMat); wB.rotation.z = Math.PI/2; wB.position.set(0, 0.8, -1.8); bikeGroup.add(wB); wheels.push(wB);
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 3), new THREE.MeshToonMaterial({color: bikeColor})); body.position.set(0, 1.5, 0); bikeGroup.add(body);
+            const front = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 1.5), new THREE.MeshToonMaterial({color: bikeColor})); front.position.set(0, 1.8, 1); front.rotation.x = -0.2; bikeGroup.add(front);
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), new THREE.MeshToonMaterial({color: 0x555})); handle.rotation.z = Math.PI/2; handle.position.set(0, 2.3, 1.2); bikeGroup.add(handle);
+
+            // CJ
+            const skinC = 0x5c3a21; const jeanC = 0x3498db; const shirtC = 0xffffff;
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.5), new THREE.MeshToonMaterial({color: shirtC})); torso.position.set(0, 2.4, -0.2); torso.rotation.x = 0.5; bikeGroup.add(torso);
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.5), new THREE.MeshToonMaterial({color: skinC})); head.position.set(0, 3.1, 0.1); bikeGroup.add(head);
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.2, 8), new THREE.MeshToonMaterial({color: jeanC}));
+            const legL = leg.clone(); legL.position.set(-0.5, 2.1, -0.5); legL.rotation.x = -0.5; bikeGroup.add(legL);
+            const legR = leg.clone(); legR.position.set(0.5, 2.1, -0.5); legR.rotation.x = -0.5; bikeGroup.add(legR);
+
+            player.add(bikeGroup);
+            scene.add(player);
+        }
+
+        // --- LÓGICA DE JUEGO Y ATMÓSFERA ---
+
+        function updateAtmosphere(x) {
+            let targetSky, targetFog, name;
+            
+            // Umbrales de zona
+            if (x < -100) { // San Fierro
+                targetSky = new THREE.Color(colors.sf.sky);
+                targetFog = new THREE.Color(colors.sf.fog);
+                name = "SAN FIERRO";
+                document.getElementById('zone-name').style.color = "#3498db";
+            } else if (x > 100) { // Las Venturas
+                targetSky = new THREE.Color(colors.lv.sky);
+                targetFog = new THREE.Color(colors.lv.fog);
+                name = "LAS VENTURAS";
+                document.getElementById('zone-name').style.color = "#f1c40f";
+            } else { // Los Santos
+                targetSky = new THREE.Color(colors.ls.sky);
+                targetFog = new THREE.Color(colors.ls.fog);
+                name = "LOS SANTOS";
+                document.getElementById('zone-name').style.color = "#27ae60";
+            }
+
+            // Interpolación suave (lerp)
+            scene.background.lerp(targetSky, 0.05);
+            scene.fog.color.lerp(targetFog, 0.05);
+            document.getElementById('zone-name').innerText = name;
+        }
+
+        function handleKey(e, pressed) {
+            const k = e.key.toLowerCase();
+            if(['w','arrowup'].includes(k)) keys.w = pressed;
+            if(['a','arrowleft'].includes(k)) keys.a = pressed;
+            if(['s','arrowdown'].includes(k)) keys.s = pressed;
+            if(['d','arrowright'].includes(k)) keys.d = pressed;
+            if(k === 'enter' && pressed) openCurrentLink();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            // Verificar si el reloj está inicializado
+            if (!clock) return;
+            
+            const time = clock.getElapsedTime();
+
+            // Animar Marcadores
+            interactables.forEach(obj => {
+                obj.rotation.y += 0.05;
+                obj.position.y = obj.userData.originY + Math.sin(time * 3) * 0.2;
+                if(activeProject && activeProject.title === obj.userData.info.title) {
+                    obj.scale.setScalar(1.2); obj.material.color.setHex(0xffffff);
+                } else {
+                    obj.scale.setScalar(1); obj.material.color.setHex(obj.userData.info.color);
+                }
+            });
+
+            if(player) {
+                const speed = 1.5; // Más velocidad para el mapa grande
+                const dir = new THREE.Vector3();
+                let moving = false;
+                let turning = 0;
+
+                if(keys.w) { dir.z -= 1; moving = true; }
+                if(keys.s) { dir.z += 1; moving = true; }
+                if(keys.a) { dir.x -= 1; moving = true; turning = -1; }
+                if(keys.d) { dir.x += 1; moving = true; turning = 1; }
+
+                if(moving) {
+                    dir.normalize();
+                    const targetRot = Math.atan2(dir.x, dir.z);
+                    let rotDiff = targetRot - player.rotation.y;
+                    while (rotDiff > Math.PI) rotDiff -= Math.PI*2;
+                    while (rotDiff < -Math.PI) rotDiff += Math.PI*2;
+                    player.rotation.y += rotDiff * 0.08;
+
+                    player.position.add(dir.multiplyScalar(speed));
+                    wheels.forEach(w => w.rotation.x += 0.5);
+                    
+                    if(turning !== 0) bikeGroup.rotation.z = THREE.MathUtils.lerp(bikeGroup.rotation.z, -turning * 0.4, 0.1);
+                    else bikeGroup.rotation.z = THREE.MathUtils.lerp(bikeGroup.rotation.z, 0, 0.1);
+                    
+                    bikeGroup.rotation.x = THREE.MathUtils.lerp(bikeGroup.rotation.x, -0.1, 0.1); // Wheelie
+                } else {
+                    bikeGroup.rotation.z = THREE.MathUtils.lerp(bikeGroup.rotation.z, 0, 0.1);
+                    bikeGroup.rotation.x = THREE.MathUtils.lerp(bikeGroup.rotation.x, 0, 0.1);
+                }
+
+                // Límites del Mundo
+                const max = 240;
+                if(player.position.x > max) player.position.x = max;
+                if(player.position.x < -max) player.position.x = -max;
+                if(player.position.z > 80) player.position.z = 80;
+                if(player.position.z < -80) player.position.z = -80;
+
+                // Actualizar Atmósfera según posición
+                updateAtmosphere(player.position.x);
+
+                // Interacciones
+                let closest = null;
+                let minDist = 10;
+                interactables.forEach(obj => {
+                    const d = player.position.distanceTo(new THREE.Vector3(obj.position.x, 0, obj.position.z));
+                    if(d < minDist) {
+                        minDist = d; closest = obj.userData.info;
+                    }
+                });
+
+                if(closest !== activeProject) {
+                    activeProject = closest; updateUI();
+                }
+
+                // CÁMARA DE SEGUIMIENTO SUAVE
+                // Posición deseada: detrás y arriba del jugador
+                const relativeCameraOffset = new THREE.Vector3(0, 10, -20); // Detrás y arriba (Coords locales del jugador, pero Three.js maneja vectores globales más fácil si solo sumamos)
+                
+                // Opción simple: Offset fijo relativo al mundo (como un juego top-down 3D)
+                // O mejor: Offset relativo a la rotación del jugador
+                
+                // Enfoque simple "Chase Cam"
+                // Calculamos la posición ideal de la cámara basada en la posición del jugador + un offset fijo en Y y Z
+                const targetCamPos = player.position.clone().add(new THREE.Vector3(0, 15, 25)); // 15 arriba, 25 atrás (en Z global)
+                // Nota: Si queremos que rote con el jugador, necesitamos trigonometría, pero W/S mueve en eje Z global, así que offset fijo Z funciona bien para este estilo de control "absoluto".
+                
+                camera.position.lerp(targetCamPos, 0.1); // Suavizado
+                camera.lookAt(player.position);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function updateUI() {
+            const el = document.getElementById('interaction-prompt');
+            if(activeProject) {
+                document.getElementById('project-title').innerText = activeProject.title;
+                el.style.display = 'block';
+                requestAnimationFrame(() => el.classList.add('visible'));
+            } else {
+                el.classList.remove('visible');
+                setTimeout(() => { if(!activeProject) el.style.display = 'none'; }, 300);
+            }
+        }
+
+        function openCurrentLink() {
+            if(activeProject) window.open(activeProject.url, '_blank');
+        }
+
+        function onWindowResize() {
+            const aspect = window.innerWidth / window.innerHeight;
+            // Actualizar cámara perspectiva
+            camera.aspect = aspect;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- SISTEMA DE ARRANQUE SEGURO ---
+        function loadFallbackScript() {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+            script.onload = function() {
+                console.log("Three.js cargado desde respaldo.");
+                init();
+            };
+            script.onerror = function() {
+                document.getElementById('error-message').style.display = 'block';
+            };
+            document.head.appendChild(script);
+        }
+
+        window.onload = function() {
+            if (typeof THREE !== 'undefined') {
+                init();
+            } else {
+                console.warn("Three.js no detectado. Intentando fuente alternativa...");
+                loadFallbackScript();
+            }
+        };
+
+    </script>
+</body>
+</html>
